@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MGNC</title>
+
+  <link rel="manifest" href="/MGNC/manifest.json" />
+  <meta name="theme-color" content="#f472b6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MGNC" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/MGNC/sw.js", { scope: "/MGNC/" });
+      });
+    }
+  </script>
+
+  <style>
+    * {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    .tabular-dotless {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1, "zero" 0;
+    }
+    [data-bib-cell="true"] {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    @media (min-width: 768px) and (orientation: landscape) {
+      #app-shell {
+        max-width: 960px !important;
+      }
+      #top-tab-group {
+        display: none !important;
+      }
+      #panels-wrapper {
+        display: grid !important;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 12px;
+      }
+      #panel-score,
+      #panel-bibs {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-pink-50/70 text-slate-800 min-h-dvh flex items-center justify-center p-2.5 overflow-hidden">
+
+  <div id="app-shell" class="w-full max-w-[420px] h-[calc(100dvh-20px)] max-h-[760px] bg-white rounded-3xl shadow-lg border border-pink-100 flex flex-col overflow-hidden">
+    <!-- Top Header -->
+    <header class="px-3 py-2.5 bg-pink-50/90 border-b border-pink-100 flex items-center justify-between gap-2 shrink-0">
+      <div id="top-tab-group" class="flex bg-white p-1 rounded-xl border border-pink-100 shadow-2xs">
+        <button data-action="tab" data-tab="score" id="tab-btn-score" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-500 text-white transition">Score</button>
+        <button data-action="tab" data-tab="bibs" id="tab-btn-bibs" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">Bibs</button>
+      </div>
+      <div class="flex items-center gap-1.5 ml-auto">
+        <button data-action="share" class="px-2.5 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-semibold active:scale-95 transition">Share</button>
+        <button data-action="open-new-match" class="px-2.5 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-semibold active:scale-95 transition">New Match</button>
+      </div>
+    </header>
+
+    <!-- Main Panels -->
+    <main id="panels-wrapper" class="flex-1 min-h-0 p-2.5 flex flex-col overflow-hidden">
+      <!-- SCORE PANEL -->
+      <section id="panel-score" class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-y-auto">
+        <!-- Clock Card -->
+        <div class="bg-gradient-to-br from-pink-50 to-white rounded-2xl border border-pink-100 p-2.5 text-center shadow-2xs">
+          <div class="flex items-center justify-between mb-1">
+            <span id="quarter-badge" class="px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-xs font-bold">Q1</span>
+            <span id="timer-mode-label" class="text-[11px] font-semibold text-pink-600 uppercase tracking-wide">Quarter Time</span>
+            <button data-action="toggle-cp" id="cp-btn" class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[11px] font-bold active:scale-95 transition">
+              CP: Mean Girls
+            </button>
+          </div>
+
+          <div class="flex items-center justify-center gap-3 my-1">
+            <button data-action="adj-time" data-delta="-60" class="w-10 h-9 rounded-xl bg-white border border-pink-200 text-xs font-bold text-slate-600 active:scale-95">-1m</button>
+            <div id="clock-display" class="text-4xl font-extrabold tracking-tight text-slate-900 tabular-dotless select-none">15:00</div>
+            <button data-action="adj-time" data-delta="60" class="w-10 h-9 rounded-xl bg-white border border-pink-200 text-xs font-bold text-slate-600 active:scale-95">+1m</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button data-action="toggle-timer" id="start-pause-btn" class="py-2 rounded-xl bg-pink-500 text-white text-xs font-bold shadow-2xs active:scale-95">Start</button>
+            <button data-action="reset-clock" class="py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold active:scale-95">Reset</button>
+            <button data-action="next-quarter" id="next-qtr-btn" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold active:scale-95">Next Qtr</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button data-action="preset-clock" data-seconds="180" data-label="3m Break" class="py-1 rounded-lg bg-pink-100/70 text-pink-800 text-[11px] font-semibold active:scale-95">3m Qtr</button>
+            <button data-action="preset-clock" data-seconds="300" data-label="5m Half" class="py-1 rounded-lg bg-pink-100/70 text-pink-800 text-[11px] font-semibold active:scale-95">5m Half</button>
+            <button data-action="preset-clock" data-seconds="900" data-label="Quarter Time" class="py-1 rounded-lg bg-pink-100/70 text-pink-800 text-[11px] font-semibold active:scale-95">15m Qtr</button>
+          </div>
+        </div>
+
+        <!-- Score Cards -->
+        <div class="grid grid-cols-2 gap-2">
+          <!-- Mean Girls -->
+          <div class="rounded-2xl bg-pink-100/80 border border-pink-200 p-2.5 flex flex-col items-center justify-between">
+            <span class="text-xs font-bold text-pink-900 tracking-tight">Mean Girls</span>
+            <div id="score-home" class="text-4xl font-extrabold text-pink-700 my-1 tabular-dotless">0</div>
+            <div class="w-full flex gap-1.5">
+              <button data-action="goal" data-team="home" data-delta="-1" class="w-10 py-2 rounded-xl bg-white/80 text-pink-800 text-xs font-bold active:scale-95">-1</button>
+              <button data-action="goal" data-team="home" data-delta="1" class="flex-1 py-2 rounded-xl bg-pink-500 text-white text-xs font-bold shadow-2xs active:scale-95">+1 Goal</button>
+            </div>
+          </div>
+
+          <!-- Opponent -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 flex flex-col items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 tracking-tight">Opponent</span>
+            <div id="score-away" class="text-4xl font-extrabold text-slate-800 my-1 tabular-dotless">0</div>
+            <div class="w-full flex gap-1.5">
+              <button data-action="goal" data-team="away" data-delta="-1" class="w-10 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold active:scale-95">-1</button>
+              <button data-action="goal" data-team="away" data-delta="1" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold shadow-2xs active:scale-95">+1 Goal</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quarter Breakdown Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <table class="w-full text-center text-xs tabular-dotless">
+            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-1.5 px-2 text-left">Team</th>
+                <th class="py-1.5">Q1</th>
+                <th class="py-1.5">Q2</th>
+                <th class="py-1.5">Q3</th>
+                <th class="py-1.5">Q4</th>
+                <th class="py-1.5 font-bold text-slate-700">Tot</th>
+              </tr>
+            </thead>
+            <tbody id="qtr-table-body" class="divide-y divide-slate-100 font-semibold"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- BIBS PANEL -->
+      <section id="panel-bibs" class="hidden flex-1 min-h-0 flex-col gap-2 overflow-hidden">
+        <!-- Bibs Toolbar -->
+        <div class="flex items-center justify-between gap-1.5 shrink-0">
+          <button data-action="open-add-player" class="px-2.5 py-1.5 rounded-xl bg-pink-500 text-white text-xs font-bold active:scale-95">+ Player</button>
+          <div class="flex items-center gap-1.5">
+            <button data-action="auto-roster" class="px-2.5 py-1.5 rounded-xl bg-pink-100 text-pink-800 text-xs font-bold active:scale-95">Auto-Roster</button>
+            <button data-action="undo-bibs" id="undo-bibs-btn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95 disabled:opacity-40">Undo</button>
+            <button data-action="clear-bibs" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold active:scale-95">Clear</button>
+          </div>
+        </div>
+
+        <!-- Matrix Header -->
+        <div class="grid grid-cols-[1fr_repeat(4,42px)] gap-1 px-2 py-1 bg-slate-50 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-500 shrink-0">
+          <div>Player</div>
+          <div class="text-center">Q1</div>
+          <div class="text-center">Q2</div>
+          <div class="text-center">Q3</div>
+          <div class="text-center">Q4</div>
+        </div>
+
+        <!-- Scrollable Player Rows -->
+        <div id="bibs-list" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Drag Pill -->
+  <div id="drag-ghost" class="fixed pointer-events-none z-50 hidden px-2.5 py-1 rounded-lg text-xs font-extrabold shadow-lg border border-black/10 -translate-x-1/2 -translate-y-1/2"></div>
+
+  <!-- Player Edit / Add Modal -->
+  <div id="modal-player" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden items-center justify-center p-3">
+    <div class="w-[calc(100%-24px)] max-w-[340px] mx-auto box-border overflow-x-hidden bg-white rounded-3xl p-4 shadow-xl border border-pink-100 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="player-modal-title" class="text-sm font-bold text-slate-800">Player Details</h3>
+        <button data-action="close-modals" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="flex items-center gap-2 min-w-0">
+        <input id="player-name-input" type="text" placeholder="Player name" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-pink-400" />
+        <button data-action="save-player" aria-label="Save" class="shrink-0 w-10 h-9 rounded-xl bg-pink-500 text-white flex items-center justify-center active:scale-95">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-slate-500 uppercase">Preferred Positions</span>
+          <button data-action="toggle-any-pos" class="text-[11px] font-bold text-pink-600">Select Any</button>
+        </div>
+        <div id="modal-pos-grid" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+
+      <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
+        <input id="player-fillin-checkbox" type="checkbox" class="w-4 h-4 accent-pink-500 rounded" />
+        <span class="text-xs font-medium text-slate-700">Fill-in player (reduced playing time)</span>
+      </label>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button data-action="delete-player" id="delete-player-btn" class="text-xs font-semibold text-rose-600">Remove Player</button>
+        <button data-action="close-modals" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cell Position Picker Modal -->
+  <div id="modal-cell" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden items-center justify-center p-3">
+    <div class="w-[calc(100%-24px)] max-w-[340px] mx-auto box-border overflow-x-hidden bg-white rounded-3xl p-4 shadow-xl border border-pink-100 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="cell-modal-title" class="text-sm font-bold text-slate-800">Assign Bib</h3>
+        <button data-action="close-modals" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">✕</button>
+      </div>
+      <div id="cell-pos-options" class="grid grid-cols-4 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- New Match Modal -->
+  <div id="modal-new-match" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden items-center justify-center p-3">
+    <div class="w-[calc(100%-24px)] max-w-[340px] mx-auto box-border overflow-x-hidden bg-white rounded-3xl p-4 shadow-xl border border-pink-100 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800">New Match Reset</h3>
+        <button data-action="close-modals" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">✕</button>
+      </div>
+      <button data-action="reset-match" data-mode="score" class="w-full py-2.5 rounded-xl bg-pink-50 text-pink-800 text-xs font-bold border border-pink-200">Reset Score & Clock Only</button>
+      <button data-action="reset-match" data-mode="bibs" class="w-full py-2.5 rounded-xl bg-slate-50 text-slate-800 text-xs font-bold border border-slate-200">Reset Bibs Lineup Only</button>
+      <button data-action="reset-match" data-mode="full" class="w-full py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold">Reset Full Match</button>
+      <button data-action="restore-default-squad" class="w-full pt-2 text-[11px] font-semibold text-slate-400 hover:text-slate-600">Restore Original Squad List</button>
+    </div>
+  </div>
+
+  <script>
+    const POSITIONS = ["GS", "GA", "WA", "C", "WD", "GD", "GK"];
+    const BIB_STYLES = {
+      GS: "bg-rose-100 text-rose-800 border-rose-200",
+      GA: "bg-amber-100 text-amber-800 border-amber-200",
+      WA: "bg-lime-100 text-lime-800 border-lime-200",
+      C:  "bg-emerald-100 text-emerald-800 border-emerald-200",
+      WD: "bg-sky-100 text-sky-800 border-sky-200",
+      GD: "bg-indigo-100 text-indigo-800 border-indigo-200",
+      GK: "bg-purple-100 text-purple-800 border-purple-200",
+      "": "bg-slate-50 text-slate-400 border-slate-200"
+    };
+
+    const INITIAL_SQUAD = [
+      { id: "p1", name: "A Vic (cpt)", prefs: [...POSITIONS], fillIn: false, active: true },
+      { id: "p2", name: "B Gabby", prefs: ["WA", "C", "WD"], fillIn: false, active: true },
+      { id: "p3", name: "K Selena", prefs: ["GS", "GA", "WA", "WD", "GD", "GK"], fillIn: false, active: true },
+      { id: "p4", name: "L Mya", prefs: ["GS", "GA", "WA"], fillIn: false, active: true },
+      { id: "p5", name: "M Tiannah", prefs: ["WA", "WD", "GD", "GK"], fillIn: false, active: true },
+      { id: "p6", name: "P Shakira", prefs: ["WA", "C", "WD"], fillIn: false, active: true },
+      { id: "p7", name: "R Linda", prefs: [...POSITIONS], fillIn: false, active: true },
+      { id: "p8", name: "S Carrina", prefs: ["WA", "C", "WD", "GD"], fillIn: false, active: true },
+      { id: "p9", name: "W Hannah", prefs: ["WA", "C", "WD", "GD"], fillIn: false, active: true },
+      { id: "p10", name: "B Zara", prefs: ["WD", "WA"], fillIn: true, active: false },
+      { id: "p11", name: "H Rachel", prefs: ["GS", "GA", "WA"], fillIn: true, active: false },
+      { id: "p12", name: "J Layne", prefs: ["GD", "GK"], fillIn: true, active: false }
+    ];
+
+    const SQUAD_KEY = "mgnc_default_squad_v1";
+    const MATCH_KEY = "mgnc_match_state_v1";
+
+    function loadSquad() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SQUAD_KEY));
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_SQUAD));
+    }
+
+    function saveSquad(squad) {
+      localStorage.setItem(SQUAD_KEY, JSON.stringify(squad));
+    }
+
+    let state = {
+      tab: "score",
+      quarter: 1,
+      secondsLeft: 900,
+      defaultDuration: 900,
+      timerLabel: "Quarter Time",
+      running: false,
+      endTime: null,
+      cpHome: true,
+      homeQtrs: [0, 0, 0, 0],
+      awayQtrs: [0, 0, 0, 0],
+      squad: loadSquad(),
+      bibs: {},
+      undoStack: []
+    };
+
+    try {
+      const savedMatch = JSON.parse(localStorage.getItem(MATCH_KEY));
+      if (savedMatch) {
+        state = { ...state, ...savedMatch, running: false, endTime: null, squad: loadSquad() };
+      }
+    } catch (e) {}
+
+    function ensureBibs() {
+      state.squad.forEach(p => {
+        if (!Array.isArray(state.bibs[p.id]) || state.bibs[p.id].length !== 4) {
+          state.bibs[p.id] = ["", "", "", ""];
+        }
+      });
+    }
+    ensureBibs();
+
+    function persistMatch() {
+      const { running, endTime, ...serializable } = state;
+      localStorage.setItem(MATCH_KEY, JSON.stringify(serializable));
+    }
+
+    function pushUndo() {
+      state.undoStack.push(JSON.stringify({ bibs: state.bibs, squad: state.squad }));
+      if (state.undoStack.length > 25) state.undoStack.shift();
+    }
+
+    function playEndBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.25, 0.5, 0.75].forEach(offset => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.17);
+        });
+      } catch (e) {}
+    }
+
+    setInterval(() => {
+      if (!state.running) return;
+      const rem = Math.max(0, Math.ceil((state.endTime - Date.now()) / 1000));
+      if (rem !== state.secondsLeft) {
+        state.secondsLeft = rem;
+        renderClock();
+        if (rem === 0) {
+          state.running = false;
+          state.endTime = null;
+          playEndBeep();
+          renderClock();
+          persistMatch();
+        }
+      }
+    }, 200);
+
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderClock() {
+      document.getElementById("clock-display").textContent = formatClock(state.secondsLeft);
+      document.getElementById("quarter-badge").textContent = state.quarter <= 4 ? `Q${state.quarter}` : "FT";
+      document.getElementById("timer-mode-label").textContent = state.timerLabel;
+      const spBtn = document.getElementById("start-pause-btn");
+      spBtn.textContent = state.running ? "Pause" : "Start";
+      spBtn.className = state.running
+        ? "py-2 rounded-xl bg-amber-500 text-white text-xs font-bold shadow-2xs active:scale-95"
+        : "py-2 rounded-xl bg-pink-500 text-white text-xs font-bold shadow-2xs active:scale-95";
+      document.getElementById("cp-btn").textContent = `CP: ${state.cpHome ? "Mean Girls" : "Opponent"}`;
+      document.getElementById("next-qtr-btn").textContent = state.quarter < 4 ? "Next Qtr" : (state.quarter === 4 ? "Finish" : "Q1");
+    }
+
+    function renderScores() {
+      const hTot = state.homeQtrs.reduce((a, b) => a + b, 0);
+      const aTot = state.awayQtrs.reduce((a, b) => a + b, 0);
+      document.getElementById("score-home").textContent = hTot;
+      document.getElementById("score-away").textContent = aTot;
+
+      const tbody = document.getElementById("qtr-table-body");
+      tbody.innerHTML = `
+        <tr class="text-pink-900 bg-pink-50/40">
+          <td class="py-1.5 px-2 text-left font-bold">Mean Girls</td>
+          ${state.homeQtrs.map((v, i) => `<td class="${state.quarter === i + 1 ? 'text-pink-600 font-extrabold' : ''}">${v}</td>`).join("")}
+          <td class="font-extrabold text-pink-700">${hTot}</td>
+        </tr>
+        <tr class="text-slate-700">
+          <td class="py-1.5 px-2 text-left font-bold">Opponent</td>
+          ${state.awayQtrs.map((v, i) => `<td class="${state.quarter === i + 1 ? 'text-slate-900 font-extrabold' : ''}">${v}</td>`).join("")}
+          <td class="font-extrabold text-slate-900">${aTot}</td>
+        </tr>
+      `;
+    }
+
+    function renderBibs() {
+      ensureBibs();
+      const sorted = [...state.squad].sort((a, b) => a.name.localeCompare(b.name));
+      const list = document.getElementById("bibs-list");
+      list.innerHTML = sorted.map(p => {
+        const isAll = p.prefs.length === POSITIONS.length;
+        const prefLabel = isAll ? "Any" : (p.prefs.join(" · ") || "None");
+        const nameColor = p.fillIn ? "text-[#52525b]" : "text-slate-900";
+        const rowOpacity = p.active === false ? "opacity-55" : "";
+        const cells = [0, 1, 2, 3].map(q => {
+          const pos = state.bibs[p.id][q] || "";
+          const cls = BIB_STYLES[pos] || BIB_STYLES[""];
+          return `
+            <div data-bib-cell="true" data-player-id="${p.id}" data-q="${q}"
+              class="h-9 rounded-xl border ${cls} flex items-center justify-center text-xs font-extrabold cursor-pointer active:scale-95 transition">
+              ${pos || "—"}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="grid grid-cols-[1fr_repeat(4,42px)] gap-1 items-center px-2 py-1 rounded-2xl bg-white border border-slate-100 ${rowOpacity}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <input type="checkbox" data-action="toggle-active" data-player-id="${p.id}" ${p.active !== false ? "checked" : ""} class="w-3.5 h-3.5 accent-pink-500 shrink-0 cursor-pointer" />
+              <button data-action="open-edit-player" data-player-id="${p.id}" class="text-left min-w-0 flex-1">
+                <div class="text-xs font-bold ${nameColor} truncate leading-tight">${p.name}</div>
+                <div class="text-[10px] font-medium text-slate-400 truncate leading-tight">${prefLabel}</div>
+              </button>
+            </div>
+            ${cells}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("undo-bibs-btn").disabled = state.undoStack.length === 0;
+    }
+
+    function renderTabs() {
+      const isScore = state.tab === "score";
+      document.getElementById("panel-score").classList.toggle("hidden", !isScore);
+      document.getElementById("panel-score").classList.toggle("flex", isScore);
+      document.getElementById("panel-bibs").classList.toggle("hidden", isScore);
+      document.getElementById("panel-bibs").classList.toggle("flex", !isScore);
+
+      document.getElementById("tab-btn-score").className = isScore
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-500 text-white transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition";
+      document.getElementById("tab-btn-bibs").className = !isScore
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-500 text-white transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition";
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderClock();
+      renderScores();
+      renderBibs();
+    }
+
+    function generateAutoRoster() {
+      pushUndo();
+      const activePlayers = state.squad.filter(p => p.active !== false);
+      if (!activePlayers.length) return;
+
+      const quartersPlayed = {};
+      activePlayers.forEach(p => {
+        quartersPlayed[p.id] = 0;
+        state.bibs[p.id] = ["", "", "", ""];
+      });
+
+      for (let q = 0; q < 4; q++) {
+        const assignedInQ = new Set();
+        const posOrder = [...POSITIONS].sort(() => Math.random() - 0.5);
+
+        posOrder.forEach(pos => {
+          const candidates = activePlayers.filter(p => !assignedInQ.has(p.id));
+          if (!candidates.length) return;
+
+          candidates.sort((a, b) => {
+            const aPref = a.prefs.includes(pos) ? 0 : 1;
+            const bPref = b.prefs.includes(pos) ? 0 : 1;
+            if (aPref !== bPref) return aPref - bPref;
+
+            const aLoad = quartersPlayed[a.id] + (a.fillIn ? 1.5 : 0);
+            const bLoad = quartersPlayed[b.id] + (b.fillIn ? 1.5 : 0);
+            if (aLoad !== bLoad) return aLoad - bLoad;
+
+            return Math.random() - 0.5;
+          });
+
+          const chosen = candidates[0];
+          state.bibs[chosen.id][q] = pos;
+          assignedInQ.add(chosen.id);
+          quartersPlayed[chosen.id]++;
+        });
+      }
+
+      persistMatch();
+      renderBibs();
+    }
+
+    let editingPlayerId = null;
+    let modalPrefs = [];
+    let editingCell = null;
+
+    function openPlayerModal(playerId = null) {
+      editingPlayerId = playerId;
+      const modal = document.getElementById("modal-player");
+      const nameInput = document.getElementById("player-name-input");
+      const fillInBox = document.getElementById("player-fillin-checkbox");
+      const delBtn = document.getElementById("delete-player-btn");
+
+      if (playerId) {
+        const p = state.squad.find(x => x.id === playerId);
+        document.getElementById("player-modal-title").textContent = "Edit Player";
+        nameInput.value = p.name;
+        modalPrefs = [...p.prefs];
+        fillInBox.checked = !!p.fillIn;
+        delBtn.classList.remove("hidden");
+      } else {
+        document.getElementById("player-modal-title").textContent = "Add Player";
+        nameInput.value = "";
+        modalPrefs = [...POSITIONS];
+        fillInBox.checked = false;
+        delBtn.classList.add("hidden");
+      }
+
+      renderModalPosGrid();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderModalPosGrid() {
+      const grid = document.getElementById("modal-pos-grid");
+      grid.innerHTML = POSITIONS.map(pos => {
+        const active = modalPrefs.includes(pos);
+        return `
+          <button type="button" data-action="toggle-modal-pos" data-pos="${pos}"
+            class="py-2 rounded-xl border text-xs font-extrabold transition ${active ? BIB_STYLES[pos] : 'bg-slate-50 text-slate-400 border-slate-200'}">
+            ${pos}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openCellModal(playerId, q) {
+      editingCell = { playerId, q };
+      const p = state.squad.find(x => x.id === playerId);
+      document.getElementById("cell-modal-title").textContent = `${p.name} · Q${q + 1}`;
+      const container = document.getElementById("cell-pos-options");
+      container.innerHTML = [...POSITIONS, ""].map(pos => `
+        <button type="button" data-action="set-cell-pos" data-pos="${pos}"
+          class="py-2.5 rounded-xl border text-xs font-extrabold ${BIB_STYLES[pos]}">
+          ${pos || "Off"}
+        </button>
+      `).join("");
+      const modal = document.getElementById("modal-cell");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAllModals() {
+      ["modal-player", "modal-cell", "modal-new-match"].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      });
+      editingPlayerId = null;
+      editingCell = null;
+    }
+
+    function anyModalOpen() {
+      return ["modal-player", "modal-cell", "modal-new-match"].some(
+        id => !document.getElementById(id).classList.contains("hidden")
+      );
+    }
+
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+
+      if (action === "tab") {
+        state.tab = target.dataset.tab;
+        renderTabs();
+      } else if (action === "toggle-timer") {
+        if (state.running) {
+          state.running = false;
+          state.endTime = null;
+        } else {
+          if (state.secondsLeft === 0) state.secondsLeft = state.defaultDuration;
+          state.running = true;
+          state.endTime = Date.now() + state.secondsLeft * 1000;
+        }
+        renderClock();
+        persistMatch();
+      } else if (action === "adj-time") {
+        const delta = parseInt(target.dataset.delta, 10);
+        state.secondsLeft = Math.max(0, state.secondsLeft + delta);
+        if (state.running) state.endTime = Date.now() + state.secondsLeft * 1000;
+        renderClock();
+        persistMatch();
+      } else if (action === "reset-clock") {
+        state.running = false;
+        state.endTime = null;
+        state.secondsLeft = state.defaultDuration;
+        renderClock();
+        persistMatch();
+      } else if (action === "preset-clock") {
+        state.running = false;
+        state.endTime = null;
+        state.defaultDuration = parseInt(target.dataset.seconds, 10);
+        state.secondsLeft = state.defaultDuration;
+        state.timerLabel = target.dataset.label;
+        renderClock();
+        persistMatch();
+      } else if (action === "next-quarter") {
+        state.running = false;
+        state.endTime = null;
+        state.quarter = state.quarter < 5 ? state.quarter + 1 : 1;
+        state.defaultDuration = 900;
+        state.secondsLeft = 900;
+        state.timerLabel = "Quarter Time";
+        renderClock();
+        renderScores();
+        persistMatch();
+      } else if (action === "toggle-cp") {
+        state.cpHome = !state.cpHome;
+        renderClock();
+        persistMatch();
+      } else if (action === "goal") {
+        const qIdx = Math.min(3, Math.max(0, state.quarter - 1));
+        const delta = parseInt(target.dataset.delta, 10);
+        const arr = target.dataset.team === "home" ? state.homeQtrs : state.awayQtrs;
+        arr[qIdx] = Math.max(0, arr[qIdx] + delta);
+        if (delta > 0) state.cpHome = !state.cpHome;
+        renderClock();
+        renderScores();
+        persistMatch();
+      } else if (action === "open-add-player") {
+        openPlayerModal(null);
+      } else if (action === "open-edit-player") {
+        openPlayerModal(target.dataset.playerId);
+      } else if (action === "toggle-modal-pos") {
+        const pos = target.dataset.pos;
+        if (modalPrefs.includes(pos)) {
+          modalPrefs = modalPrefs.filter(x => x !== pos);
+        } else {
+          modalPrefs.push(pos);
+        }
+        renderModalPosGrid();
+      } else if (action === "toggle-any-pos") {
+        modalPrefs = modalPrefs.length === POSITIONS.length ? [] : [...POSITIONS];
+        renderModalPosGrid();
+      } else if (action === "save-player") {
+        const name = document.getElementById("player-name-input").value.trim();
+        if (!name) return;
+        const fillIn = document.getElementById("player-fillin-checkbox").checked;
+        pushUndo();
+        if (editingPlayerId) {
+          const p = state.squad.find(x => x.id === editingPlayerId);
+          if (p) {
+            p.name = name;
+            p.prefs = [...modalPrefs];
+            p.fillIn = fillIn;
+          }
+        } else {
+          const id = "p_" + Date.now();
+          state.squad.push({ id, name, prefs: [...modalPrefs], fillIn, active: true });
+          state.bibs[id] = ["", "", "", ""];
+        }
+        saveSquad(state.squad);
+        persistMatch();
+        renderBibs();
+        closeAllModals();
+      } else if (action === "delete-player") {
+        if (!editingPlayerId) return;
+        pushUndo();
+        state.squad = state.squad.filter(x => x.id !== editingPlayerId);
+        delete state.bibs[editingPlayerId];
+        saveSquad(state.squad);
+        persistMatch();
+        renderBibs();
+        closeAllModals();
+      } else if (action === "set-cell-pos") {
+        if (!editingCell) return;
+        pushUndo();
+        const { playerId, q } = editingCell;
+        const newPos = target.dataset.pos;
+        if (newPos) {
+          Object.keys(state.bibs).forEach(pid => {
+            if (state.bibs[pid][q] === newPos) state.bibs[pid][q] = "";
+          });
+        }
+        state.bibs[playerId][q] = newPos;
+        persistMatch();
+        renderBibs();
+        closeAllModals();
+      } else if (action === "auto-roster") {
+        generateAutoRoster();
+      } else if (action === "undo-bibs") {
+        if (!state.undoStack.length) return;
+        const prev = JSON.parse(state.undoStack.pop());
+        state.bibs = prev.bibs;
+        state.squad = prev.squad;
+        saveSquad(state.squad);
+        persistMatch();
+        renderBibs();
+      } else if (action === "clear-bibs") {
+        pushUndo();
+        Object.keys(state.bibs).forEach(pid => (state.bibs[pid] = ["", "", "", ""]));
+        persistMatch();
+        renderBibs();
+      } else if (action === "open-new-match") {
+        const m = document.getElementById("modal-new-match");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      } else if (action === "reset-match") {
+        const mode = target.dataset.mode;
+        if (mode === "score" || mode === "full") {
+          state.running = false;
+          state.endTime = null;
+          state.quarter = 1;
+          state.defaultDuration = 900;
+          state.secondsLeft = 900;
+          state.timerLabel = "Quarter Time";
+          state.homeQtrs = [0, 0, 0, 0];
+          state.awayQtrs = [0, 0, 0, 0];
+          state.cpHome = true;
+        }
+        if (mode === "bibs" || mode === "full") {
+          pushUndo();
+          Object.keys(state.bibs).forEach(pid => (state.bibs[pid] = ["", "", "", ""]));
+        }
+        persistMatch();
+        renderAll();
+        closeAllModals();
+      } else if (action === "restore-default-squad") {
+        state.squad = JSON.parse(JSON.stringify(INITIAL_SQUAD));
+        state.bibs = {};
+        ensureBibs();
+        saveSquad(state.squad);
+        persistMatch();
+        renderBibs();
+        closeAllModals();
+      } else if (action === "share") {
+        const hTot = state.homeQtrs.reduce((a, b) => a + b, 0);
+        const aTot = state.awayQtrs.reduce((a, b) => a + b, 0);
+        const text = `MGNC Score (Q${Math.min(4, state.quarter)}): Mean Girls ${hTot} - ${aTot} Opponent`;
+        if (navigator.share) {
+          navigator.share({ title: "MGNC", text }).catch(() => {});
+        } else {
+          navigator.clipboard?.writeText(text);
+        }
+      } else if (action === "close-modals") {
+        closeAllModals();
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.dataset.action === "toggle-active") {
+        const p = state.squad.find(x => x.id === e.target.dataset.playerId);
+        if (p) {
+          p.active = e.target.checked;
+          saveSquad(state.squad);
+          persistMatch();
+          renderBibs();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !anyModalOpen() && document.activeElement.tagName !== "INPUT") {
+        e.preventDefault();
+        document.getElementById("start-pause-btn").click();
+      }
+    });
+
+    let dragState = null;
+    const ghost = document.getElementById("drag-ghost");
+
+    document.addEventListener("pointerdown", (e) => {
+      const cell = e.target.closest('[data-bib-cell="true"]');
+      if (!cell) return;
+      dragState = {
+        playerId: cell.dataset.playerId,
+        q: parseInt(cell.dataset.q, 10),
+        startX: e.clientX,
+        startY: e.clientY,
+        dragging: false,
+        hoverCell: null
+      };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+      if (!dragState.dragging && dist > 6) {
+        dragState.dragging = true;
+        const pos = state.bibs[dragState.playerId][dragState.q] || "Off";
+        ghost.textContent = pos;
+        ghost.className = `fixed pointer-events-none z-50 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-lg border -translate-x-1/2 -translate-y-1/2 ${BIB_STYLES[pos === "Off" ? "" : pos]}`;
+      }
+      if (dragState.dragging) {
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+
+        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+        const targetCell = elUnder ? elUnder.closest('[data-bib-cell="true"]') : null;
+        if (dragState.hoverCell && dragState.hoverCell !== targetCell) {
+          dragState.hoverCell.classList.remove("ring-2", "ring-pink-500");
+        }
+        if (targetCell) {
+          targetCell.classList.add("ring-2", "ring-pink-500");
+          const srcPos = state.bibs[dragState.playerId][dragState.q] || "Off";
+          const dstPos = state.bibs[targetCell.dataset.playerId][parseInt(targetCell.dataset.q, 10)] || "Off";
+          ghost.textContent = `${srcPos} ⇄ ${dstPos}`;
+        }
+        dragState.hoverCell = targetCell;
+      }
+    });
+
+    window.addEventListener("touchmove", (e) => {
+      if (dragState && dragState.dragging) e.preventDefault();
+    }, { passive: false });
+
+    function finishPointer(e) {
+      if (!dragState) return;
+      const current = dragState;
+      dragState = null;
+      ghost.classList.add("hidden");
+      if (current.hoverCell) current.hoverCell.classList.remove("ring-2", "ring-pink-500");
+
+      if (!current.dragging) {
+        openCellModal(current.playerId, current.q);
+        return;
+      }
+
+      const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+      const targetCell = elUnder ? elUnder.closest('[data-bib-cell="true"]') : null;
+      if (targetCell) {
+        const dstPid = targetCell.dataset.playerId;
+        const dstQ = parseInt(targetCell.dataset.q, 10);
+        if (dstPid !== current.playerId || dstQ !== current.q) {
+          pushUndo();
+          const temp = state.bibs[current.playerId][current.q];
+          state.bibs[current.playerId][current.q] = state.bibs[dstPid][dstQ];
+          state.bibs[dstPid][dstQ] = temp;
+          persistMatch();
+          renderBibs();
+        }
+      }
+    }
+
+    window.addEventListener("pointerup", finishPointer);
+    window.addEventListener("pointercancel", () => {
+      if (dragState?.hoverCell) dragState.hoverCell.classList.remove("ring-2", "ring-pink-500");
+      dragState = null;
+      ghost.classList.add("hidden");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
