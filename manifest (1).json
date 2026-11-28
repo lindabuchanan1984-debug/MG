@@ -1,0 +1,11 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "MGNC",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "MGNC",
+  "start_url": "/",
+  "theme_color": "#f472b6"
+}
